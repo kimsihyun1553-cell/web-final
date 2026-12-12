@@ -1,25 +1,72 @@
 /* 페이지: 플러스원(pages/kimsihyun1553-cell/index.html)
    만든 사람: 김시현(kimsihyun1553-cell)
-   맡은 기능: 플러스원 페이지(쓰는 API: API 이름, 키 이름)
-   수업 밖 문법: 없음(있으면 그 줄 위에 // 출처: 주석)
-   생성형 AI 사용 기록: 없음 / 있으면 내 사이트 README.md의 생성형 AI 사용 내역에 */
-// app.js : 키가 필요한 API를 불러와 결과 칸에 넣기(4단계). 주석을 따라 여러분이 채웁니다
-async function loadPlusOne() {
+   맡은 기능: 영화 제목·키워드로 도서 검색(쓰는 API: 카카오 책 검색 API, KAKAO_BOOK_KEY)
+   수업 밖 문법: 없음
+   생성형 AI 사용 기록: 있음(코드 작성 보조) */
+
+async function searchBooks(queryText) {
   const result = document.getElementById("result");
-  const key = getKey("DATA_GO_KR_KEY");   // 내 폴더 keys.js의 키(내 API의 키 이름으로 바꿈. 대문자와 밑줄, _KEY로 끝냄)
+  const key = getKey("KAKAO_BOOK_KEY");
   if (key === "") {
-    setState(result, "error", "이 폴더의 keys.js에 DATA_GO_KR_KEY가 없습니다");
+    setState(result, "error", "이 폴더의 keys.js에 KAKAO_BOOK_KEY가 없습니다");
     return;
   }
-  setState(result, "loading", "불러오는 중입니다.");
+
+  const trimmed = queryText.trim();
+  if (trimmed === "") {
+    setState(result, "empty", "검색어를 입력해 주세요.");
+    return;
+  }
+
+  setState(result, "loading", "도서 정보를 불러오는 중입니다.");
   try {
-    // 1. 주소 조립
-    // 2. 불러오기
-    // 3. 응답 경로 찾기
-    // 4. 화면에 넣기
-    setState(result, "empty", "아직 만들지 않았습니다(app.js의 4단계 주석을 따라 채웁니다).");
+    const url = "https://dapi.kakao.com/v3/search/book?size=8&query=" + encodeURIComponent(trimmed);
+    const response = await fetch(url, {
+      headers: { Authorization: "KakaoAK " + key }
+    });
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+    const data = await response.json();
+    const docs = Array.isArray(data.documents) ? data.documents : [];
+
+    if (docs.length === 0) {
+      setState(result, "empty", "찾은 도서 결과가 없습니다.");
+      return;
+    }
+
+    setState(result, "done", "");
+    const itemsHtml = docs.map(function (book) {
+      const title = escapeHTML(book.title || "제목 없음");
+      const authors = escapeHTML((book.authors || []).join(", ") || "저자 미상");
+      const publisher = escapeHTML(book.publisher || "출판사 미상");
+      const thumbHtml = book.thumbnail
+        ? '<img src="' + escapeHTML(book.thumbnail) + '" alt="' + title + ' 표지">'
+        : "";
+      return (
+        '<article class="book-item">' +
+          thumbHtml +
+          '<div class="book-meta">' +
+            '<h2>' + title + '</h2>' +
+            '<p>' + authors + ' · ' + publisher + '</p>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join("");
+
+    result.innerHTML = '<div class="book-list">' + itemsHtml + '</div>';
   } catch (err) {
-    setState(result, "error", "불러오지 못했습니다(" + err.message + ")");
+    setState(result, "error", "도서 정보를 불러오지 못했습니다(" + err.message + ")");
   }
 }
-loadPlusOne();
+
+const searchForm = document.getElementById("search-form");
+const searchInput = document.getElementById("q");
+if (searchForm && searchInput) {
+  searchForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    searchBooks(searchInput.value);
+  });
+}
+
+searchBooks("듄");
