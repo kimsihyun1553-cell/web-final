@@ -1,4 +1,4 @@
-// keys.js : 이 플러스원 페이지가 쓰는 키(만든 사람의 키, 저장소에 함께 올라가 공개됨. 무료 교육용 키만)
+// keys.js : 이 플러스원 페이지가 쓰는 키(무료 교육용/개발용 키만 사용)
 const KEYS = {
-  DATA_GO_KR_KEY: "",
+  KAKAO_BOOK_KEY: "5b936654d7f8a9125d06eccad437bdf6",
 };
